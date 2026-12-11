@@ -19,6 +19,8 @@ connector opens to sign a person in (ADR 0081). Served by GitHub Pages from
   another site, no inline script; it refuses to open inside another page.
 - `config.js`: the Supabase project's address and publishable key; stand-ins here, the real ones
   written by the publish step.
+- `.github/workflows/keep-awake.yml`: once a day, one read of the public catalogue, so the Free
+  plan never pauses the project for a week's idleness (security review O3); no secret needed.
 
 Supabase must know the site (the owner's steps in ADR 0081): the Site URL is the site's address,
 the OAuth server's Authorization Path is `/oauth/consent.html`, and the site's address is among the

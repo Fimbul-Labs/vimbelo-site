@@ -1,0 +1,24 @@
+# Keeps Vimbelo's Supabase project awake: the Free plan pauses a project that has been idle for a
+# week (the security review of 2026-12-11, O3). Once a day, one read of the public catalogue, with
+# the project's address and publishable key from config.js, public by design: no secret is needed.
+# GitHub stops a schedule in a repository with no commits for 60 days, and says so by e-mail first;
+# publishing the site again (tools/site/publish.sh) starts it anew.
+name: Keep the server awake
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: One read of the catalogue
+        run: |
+          url=$(sed -n 's/^export const SUPABASE_URL = "\(.*\)";$/\1/p' config.js)
+          key=$(sed -n 's/^export const SUPABASE_KEY = "\(.*\)";$/\1/p' config.js)
+          curl -fsS -o /dev/null -w 'catalogue: HTTP %{http_code}\n' -X POST "$url/rest/v1/rpc/catalogue" \
+            -H "apikey: $key" -H "Content-Type: application/json" -d '{"list":"new"}'
