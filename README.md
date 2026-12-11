@@ -8,6 +8,11 @@ connector opens to sign a person in (ADR 0081). Served by GitHub Pages from
 - `index.html`: what Vimbelo is, and the links.
 - `legal/terms.html`, `legal/privacy.html`: made by the publish step from the app's own texts
   (`app/src/main/assets/legal/*.md`, ADR 0072), so there is one source.
+- `delete-account.html` and `account.js`: Delete my account on the web (ADR 0086), as Google Play
+  asks beside the app's own button: sign in with Google, see which account, confirm; the same server
+  route as the app (`DELETE .../functions/v1/mcp/account`).
+- `signin.js`: what the two pages share: Google's sign-in through Supabase (PKCE), the calls, and
+  what a tab keeps across the trip to Google and back.
 - `oauth/consent.html` and `consent.js`: where Supabase Auth, the OAuth 2.1 server, sends a person
   when Claude asks to connect (`?authorization_id=…`). It signs them in with Google (PKCE, through
   Supabase), shows who asks and where it returns, and sends Allow or Deny. No SDK, no script from

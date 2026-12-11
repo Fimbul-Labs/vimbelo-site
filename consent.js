@@ -4,51 +4,18 @@
 // and where it will return, and sends Allow or Deny. Supabase then answers with the address to go
 // back to Claude with. No SDK and nothing from another site: plain fetch to the routes of Supabase
 // Auth's oauth server (internal/api/api.go: GET /oauth/authorizations/{id}, POST …/{id}/consent).
-// Every step is a function of what it is given (start), so tools/site-test runs it in Node.
+// Every step is a function of what it is given (start), so tools/site-test runs it in Node; the
+// sign-in itself is signin.js, shared with the page that deletes an account.
 
-import { SUPABASE_KEY, SUPABASE_URL } from "./config.js";
+import { backFromGoogle, call, goToGoogle, hostOf, readKept, safeAddress, writeKept } from "./signin.js";
+
+export { challengeFor, safeAddress } from "./signin.js";
 
 /** An authorization id as Supabase makes them: kept to letters, digits, - and _ before it is used in a path. */
 const AUTHORIZATION_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** Where the page keeps, for this tab only, what must survive the trip to Google and back. */
 export const KEPT = "vimbelo-consent";
-
-/** [bytes] as base64url without padding. */
-export function base64url(bytes) {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-/** A new PKCE code verifier: 32 random bytes as base64url (43 characters). */
-export function newVerifier(random) {
-  return base64url(random(new Uint8Array(32)));
-}
-
-/** The S256 challenge for [verifier]: base64url of its SHA-256. */
-export async function challengeFor(verifier, subtle) {
-  return base64url(new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-}
-
-/** [address] if it is an https address to go to, else null: never a javascript: or data: one. */
-export function safeAddress(address) {
-  try {
-    const url = new URL(address);
-    return url.protocol === "https:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The host [address] goes to, as shown beside the client's name; "" if it is not an address. */
-export function hostOf(address) {
-  try {
-    return new URL(address).host;
-  } catch {
-    return "";
-  }
-}
 
 /**
  * Runs the page once. [env] is what it needs from the browser, so a test can stand in for it:
@@ -61,27 +28,18 @@ export async function start(env) {
   if (env.framed) return env.render({ kind: "framed" });
   const url = new URL(env.href);
   const page = `${url.origin}${url.pathname}`;
-  const kept = readKept(env.storage);
+  const kept = readKept(env.storage, KEPT);
   const authorizationId = url.searchParams.get("authorization_id") ?? kept.authorizationId ?? "";
   if (!AUTHORIZATION_ID.test(authorizationId)) return env.render({ kind: "missing" });
   if (authorizationId !== kept.authorizationId) {
     // A new request from Claude: nothing from an earlier one carries over.
-    writeKept(env.storage, { authorizationId });
+    writeKept(env.storage, KEPT, { authorizationId });
   }
 
   // Back from Google: Supabase sends ?code=… (or ?error=…) to exchange with the verifier.
-  const code = url.searchParams.get("code");
-  const refused = url.searchParams.get("error_description") ?? url.searchParams.get("error");
-  if (code !== null || refused !== null) env.replaceAddress(page);
-  if (refused !== null) return env.render({ kind: "error", message: refused.slice(0, 200) });
-  let token = readKept(env.storage).token;
-  if (code !== null) {
-    const verifier = readKept(env.storage).verifier;
-    if (!verifier) return env.render({ kind: "error", message: "The sign-in was started in another tab. Start again from Claude." });
-    token = await exchange(env.fetch, code, verifier);
-    writeKept(env.storage, { authorizationId, token: token ?? undefined });
-    if (!token) return env.render({ kind: "error", message: "Google's sign-in could not be completed. Try again." });
-  }
+  const google = await backFromGoogle(env, url, KEPT, { authorizationId }, page);
+  if (google.error) return env.render({ kind: "error", message: google.error });
+  const token = google.token ?? readKept(env.storage, KEPT).token;
   if (!token) return showSignIn(env, authorizationId, page);
 
   let details;
@@ -92,7 +50,7 @@ export async function start(env) {
   }
   if (details.status === 401 || details.status === 403) {
     // The tab's sign-in has ended: sign in again.
-    writeKept(env.storage, { authorizationId });
+    writeKept(env.storage, KEPT, { authorizationId });
     return showSignIn(env, authorizationId, page);
   }
   if (details.status === 404 || details.status === 400) return env.render({ kind: "gone" });
@@ -122,20 +80,7 @@ export async function start(env) {
 
 /** The sign-in view; its button keeps a new verifier for this tab and goes to Google through Supabase. */
 function showSignIn(env, authorizationId, page) {
-  return env.render({
-    kind: "signIn",
-    signIn: async () => {
-      const verifier = newVerifier(env.random);
-      writeKept(env.storage, { authorizationId, verifier });
-      const params = new URLSearchParams({
-        provider: "google",
-        redirect_to: page,
-        code_challenge: await challengeFor(verifier, env.subtle),
-        code_challenge_method: "s256",
-      });
-      env.navigate(`${SUPABASE_URL}/auth/v1/authorize?${params}`);
-    },
-  });
+  return env.render({ kind: "signIn", signIn: () => goToGoogle(env, KEPT, { authorizationId }, page) });
 }
 
 /** Leaves for [address], Supabase's way back to Claude, and forgets everything the tab kept. */
@@ -145,51 +90,6 @@ function finish(env, address) {
   if (safe === null) return env.render({ kind: "error", message: "Vimbelo's server gave no address to go back to." });
   env.render({ kind: "leaving" });
   env.navigate(safe);
-}
-
-/** The access token for a sign-in's [code], or null. */
-async function exchange(fetchFn, code, verifier) {
-  try {
-    const response = await call(fetchFn, "POST", "/auth/v1/token?grant_type=pkce", null, { auth_code: code, code_verifier: verifier });
-    const token = response.status === 200 ? response.body.access_token : null;
-    return typeof token === "string" && token.length > 0 && token.length < 8192 ? token : null;
-  } catch {
-    return null;
-  }
-}
-
-/** One call to Supabase Auth: its status, and its JSON body ({} when there is none). */
-async function call(fetchFn, method, path, token, body) {
-  const headers = { apikey: SUPABASE_KEY, Accept: "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetchFn(`${SUPABASE_URL}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  let parsed = {};
-  try {
-    const value = await response.json();
-    if (value !== null && typeof value === "object") parsed = value;
-  } catch {
-    // Not JSON: the status says enough.
-  }
-  return { status: response.status, body: parsed };
-}
-
-/** What this tab kept: the request's id, the verifier while Google is asked, the token after. */
-function readKept(storage) {
-  try {
-    const value = JSON.parse(storage.get(KEPT) ?? "{}");
-    return value !== null && typeof value === "object" ? value : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeKept(storage, value) {
-  storage.set(KEPT, JSON.stringify(value));
 }
 
 /** Shows [view] in the page's #consent element, with text only (never HTML from the server). */
