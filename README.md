@@ -1,0 +1,20 @@
+# Vimbelo's site
+
+The public pages of Vimbelo: the terms of use and the privacy policy, and the consent page Claude's
+connector opens to sign a person in (ADR 0081). Served by GitHub Pages from
+`Fimbul-Labs/vimbelo-site`; this folder in the app's repository is the source, tested in CI
+(`node --test tools/site-test/*.test.mjs`), and `tools/site/publish.sh` mirrors it there.
+
+- `index.html`: what Vimbelo is, and the links.
+- `legal/terms.html`, `legal/privacy.html`: made by the publish step from the app's own texts
+  (`app/src/main/assets/legal/*.md`, ADR 0072), so there is one source.
+- `oauth/consent.html` and `consent.js`: where Supabase Auth, the OAuth 2.1 server, sends a person
+  when Claude asks to connect (`?authorization_id=…`). It signs them in with Google (PKCE, through
+  Supabase), shows who asks and where it returns, and sends Allow or Deny. No SDK, no script from
+  another site, no inline script; it refuses to open inside another page.
+- `config.js`: the Supabase project's address and publishable key; stand-ins here, the real ones
+  written by the publish step.
+
+Supabase must know the site (the owner's steps in ADR 0081): the Site URL is the site's address,
+the OAuth server's Authorization Path is `/oauth/consent.html`, and the site's address is among the
+redirect URLs, since the consent calls are refused from an origin Supabase does not list.

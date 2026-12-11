@@ -1,0 +1,21 @@
+/* Vimbelo's site: one calm column, light and dark as the system asks. */
+:root { color-scheme: light dark; --accent: #4F5BD5; --text: #1b1b1f; --muted: #5d5e67; --bg: #f8f8fc; --card: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { --accent: #b9c3ff; --text: #e4e1e6; --muted: #a9a9b3; --bg: #131318; --card: #1d1d23; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 1.5rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 0.5rem; }
+p, li { margin: 0 0 0.9rem; }
+.lead { font-size: 1.15rem; }
+.note { color: var(--muted); }
+.error { color: #c62828; }
+section#consent { background: var(--card); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 2rem; }
+button { font: inherit; border-radius: 999px; padding: 0.8rem 1.4rem; margin: 0.4rem 0.6rem 0 0; min-height: 44px; cursor: pointer; border: 1px solid var(--accent); }
+button.primary { background: var(--accent); color: var(--bg); }
+button.secondary { background: transparent; color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: 0.95rem; }
