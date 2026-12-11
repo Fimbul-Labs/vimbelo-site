@@ -11,7 +11,11 @@ connector opens to sign a person in (ADR 0081). Served by GitHub Pages from
 - `delete-account.html` and `account.js`: Delete my account on the web (ADR 0086), as Google Play
   asks beside the app's own button: sign in with Google, see which account, confirm; the same server
   route as the app (`DELETE .../functions/v1/mcp/account`).
-- `signin.js`: what the two pages share: Google's sign-in through Supabase (PKCE), the calls, and
+- `admin.html` and `admin.js`: the admin panel (ADR 0091), for the admins the database's `admins`
+  table lists: the use against Supabase's quotas, the switches, people, plans, limits, suspensions,
+  removals, the decisions and what admins changed. It calls the database's `admin_*` functions with
+  the admin's own token; removing an app goes through `DELETE .../functions/v1/mcp/admin/apps/…`.
+- `signin.js`: what the pages share: Google's sign-in through Supabase (PKCE), the calls, and
   what a tab keeps across the trip to Google and back.
 - `oauth/consent.html` and `consent.js`: where Supabase Auth, the OAuth 2.1 server, sends a person
   when Claude asks to connect (`?authorization_id=…`). It signs them in with Google (PKCE, through
@@ -26,4 +30,6 @@ connector opens to sign a person in (ADR 0081). Served by GitHub Pages from
 
 Supabase must know the site (the owner's steps in ADR 0081): the Site URL is the site's address,
 the OAuth server's Authorization Path is `/oauth/consent.html`, and the site's address is among the
-redirect URLs, since the consent calls are refused from an origin Supabase does not list.
+redirect URLs, since the consent calls are refused from an origin Supabase does not list. The pages
+that sign in (the consent page, Delete my account, the admin panel) must each be among the redirect
+URLs, or Google cannot send the person back to them.

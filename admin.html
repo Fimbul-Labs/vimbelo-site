@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Nothing but this site's own files, and calls to Vimbelo's Supabase project. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <!-- For admins only: never in a search engine, whatever robots.txt says. -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Vimbelo admin</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="admin.js"></script>
+</head>
+<body class="admin">
+  <main>
+    <h1>Vimbelo admin</h1>
+    <section id="admin" aria-live="polite"><p>Loading…</p></section>
+  </main>
+</body>
+</html>
