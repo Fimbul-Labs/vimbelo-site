@@ -17,6 +17,8 @@ connector opens to sign a person in (ADR 0081). Served by GitHub Pages from
   when Claude asks to connect (`?authorization_id=…`). It signs them in with Google (PKCE, through
   Supabase), shows who asks and where it returns, and sends Allow or Deny. No SDK, no script from
   another site, no inline script; it refuses to open inside another page.
+- `favicon.svg` and `icon-192.png`: Vimbelo's mark in the browser tab and on a home screen (ADR 0087),
+  made from `brand/vimbelo-icon.svg`; `style.css` has its raspberry accent.
 - `config.js`: the Supabase project's address and publishable key; stand-ins here, the real ones
   written by the publish step.
 - `.github/workflows/keep-awake.yml`: once a day, one read of the public catalogue, so the Free

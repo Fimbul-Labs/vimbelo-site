@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="64" height="64">
+<!-- Vimbelo's mark for the browser tab, with rounded corners; made from brand/vimbelo-icon.svg. -->
+<defs>
+<linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="90" y2="90"><stop offset="0" stop-color="#EC4C82"/><stop offset="1" stop-color="#B81F55"/></linearGradient>
+<linearGradient id="v" gradientUnits="userSpaceOnUse" x1="54" y1="38.5" x2="54" y2="79.5"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFE0EB"/></linearGradient>
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="54" cy="33" r="15"><stop offset="0" stop-color="#FFE38A" stop-opacity="0.55"/><stop offset="1" stop-color="#FFE38A" stop-opacity="0"/></radialGradient>
+</defs>
+<clipPath id="r"><rect x="18" y="18" width="72" height="72" rx="16"/></clipPath>
+<g clip-path="url(#r)">
+<rect x="18" y="18" width="72" height="72" fill="url(#bg)"/>
+<path d="M33 46.4 L54 76.4 L75 46.4" fill="none" stroke="#7A0F35" stroke-opacity="0.3" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M33 44 L54 74 L75 44" fill="none" stroke="url(#v)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="54" cy="33" r="15" fill="url(#glow)"/>
+<path d="M54 33 L54 23 L56.6 30.4 Z" fill="#FFD45C"/>
+<path d="M54 33 L56.6 30.4 L64 33 Z" fill="#FFEDA8"/>
+<path d="M54 33 L64 33 L56.6 35.6 Z" fill="#F4B13F"/>
+<path d="M54 33 L56.6 35.6 L54 43 Z" fill="#E8982C"/>
+<path d="M54 33 L54 43 L51.4 35.6 Z" fill="#FFD45C"/>
+<path d="M54 33 L51.4 35.6 L44 33 Z" fill="#FFD45C"/>
+<path d="M54 33 L44 33 L51.4 30.4 Z" fill="#FFF6CC"/>
+<path d="M54 33 L51.4 30.4 L54 23 Z" fill="#FFF6CC"/>
+<path d="M67 22 L67.8 24.2 L70 25 L67.8 25.8 L67 28 L66.2 25.8 L64 25 L66.2 24.2 Z" fill="#FFFFFF" fill-opacity="0.85"/>
+</g>
+</svg>

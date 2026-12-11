@@ -1,7 +1,7 @@
 /* Vimbelo's site: one calm column, light and dark as the system asks. */
-:root { color-scheme: light dark; --accent: #4F5BD5; --text: #1b1b1f; --muted: #5d5e67; --bg: #f8f8fc; --card: #ffffff; }
+:root { color-scheme: light dark; --accent: #B3204F; --text: #1b1b1f; --muted: #5d5e67; --bg: #f8f8fc; --card: #ffffff; }
 @media (prefers-color-scheme: dark) {
-  :root { --accent: #b9c3ff; --text: #e4e1e6; --muted: #a9a9b3; --bg: #131318; --card: #1d1d23; }
+  :root { --accent: #ffb1c6; --text: #e4e1e6; --muted: #a9a9b3; --bg: #131318; --card: #1d1d23; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, sans-serif; }
