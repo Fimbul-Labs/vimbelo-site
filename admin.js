@@ -455,8 +455,8 @@ export function renderInto(root, view) {
   // The apps registered with the OAuth server (security review O6): one that does not return to Claude
   // can never be allowed, and goes after a day; many of them mean someone is trying.
   const apps = overview.apps ?? {};
-  if (overview.apps === null) {
-    add(counts, "p", "Apps connected through sign-in: could not be counted now (Supabase's tables may have changed).", "error");
+  if (overview.apps == null) {
+    add(counts, "p", "Apps connected through sign-in: could not be counted now.", "error");
   } else {
     add(counts, "p", `Apps connected through sign-in: ${apps.registered ?? 0} registered (new today ${apps.new_today ?? 0}), ` +
       `${apps.allowed ?? 0} allowed by someone. Not returning to Claude: ${apps.not_claude ?? 0}.`);

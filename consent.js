@@ -24,11 +24,19 @@ const AUTHORIZATION_ID = /^[A-Za-z0-9_-]{1,128}$/;
  */
 export const CLAUDE_HOSTS = new Set(["claude.ai", "claude.com"]);
 
-/** Whether [address] returns to Claude: https, one of [CLAUDE_HOSTS] exactly, no other port. */
+/**
+ * The address as written must also start so: the database's twin, app_returns_to_claude
+ * (migration 20261212100000), reads the raw text, and the URL parser forgives what it does not (a
+ * host in capitals, ":443", a query right after the host). Both must agree, or a person could allow
+ * an app the server then refuses.
+ */
+const CLAUDE_START = /^https:\/\/(claude\.ai|claude\.com)(\/|$)/;
+
+/** Whether [address] returns to Claude: https, one of [CLAUDE_HOSTS] exactly, no other port, as written. */
 export function returnsToClaude(address) {
   try {
     const url = new URL(address);
-    return url.protocol === "https:" && url.port === "" && CLAUDE_HOSTS.has(url.hostname);
+    return CLAUDE_START.test(address) && url.protocol === "https:" && url.port === "" && CLAUDE_HOSTS.has(url.hostname);
   } catch {
     return false;
   }
