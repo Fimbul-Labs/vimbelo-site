@@ -452,6 +452,19 @@ export function renderInto(root, view) {
   add(counts, "h2", "People");
   add(counts, "p", `People: ${people.people ?? 0} (new today ${people.new_today ?? 0}, this week ${people.new_week ?? 0}). ` +
     `Anonymous accounts, only for reports: ${people.anonymous ?? 0}. Suspended: ${people.suspended ?? 0}. Admins: ${people.admins ?? 0}.`);
+  // The apps registered with the OAuth server (security review O6): one that does not return to Claude
+  // can never be allowed, and goes after a day; many of them mean someone is trying.
+  const apps = overview.apps ?? {};
+  if (overview.apps === null) {
+    add(counts, "p", "Apps connected through sign-in: could not be counted now (Supabase's tables may have changed).", "error");
+  } else {
+    add(counts, "p", `Apps connected through sign-in: ${apps.registered ?? 0} registered (new today ${apps.new_today ?? 0}), ` +
+      `${apps.allowed ?? 0} allowed by someone. Not returning to Claude: ${apps.not_claude ?? 0}.`);
+  }
+  if ((apps.not_claude ?? 0) > 0) {
+    add(counts, "p", "An app that does not return to Claude can never be allowed, and goes after a day if nobody allowed it. " +
+      "Many of them mean someone is trying: see the admin handbook.", "note");
+  }
   const given = Object.entries(overview.plans_given ?? {});
   if (given.length > 0) add(counts, "p", `Plans given: ${given.map(([plan, n]) => `${plan} ${n}`).join(", ")}.`);
   const today = Object.entries(overview.today ?? {});
