@@ -1,11 +1,13 @@
 // Vimbelo's consent page for Claude's connector (ADR 0081, step 2 of the accounts). Supabase Auth is
 // the OAuth 2.1 server: when Claude asks to connect, Supabase sends the person here with
 // ?authorization_id=…; the page signs them in with Google (PKCE, through Supabase), shows who asks
-// and where it will return, and sends Allow or Deny. Supabase then answers with the address to go
-// back to Claude with. No SDK and nothing from another site: plain fetch to the routes of Supabase
-// Auth's oauth server (internal/api/api.go: GET /oauth/authorizations/{id}, POST …/{id}/consent).
-// Every step is a function of what it is given (start), so tools/site-test runs it in Node; the
-// sign-in itself is signin.js, shared with the page that deletes an account.
+// and where it will return, and sends Allow or Deny. Only an app that returns to Claude
+// (CLAUDE_HOSTS) is offered either: any other gets neither (security review O6). Supabase then
+// answers with the address to go back to Claude with. No SDK and nothing from another site: plain
+// fetch to the routes of Supabase Auth's oauth server (internal/api/api.go: GET
+// /oauth/authorizations/{id}, POST …/{id}/consent). Every step is a function of what it is given
+// (start), so tools/site-test runs it in Node; the sign-in itself is signin.js, shared with the page
+// that deletes an account.
 
 import { backFromGoogle, call, goToGoogle, hostOf, readKept, safeAddress, writeKept } from "./signin.js";
 
@@ -13,6 +15,24 @@ export { challengeFor, safeAddress } from "./signin.js";
 
 /** An authorization id as Supabase makes them: kept to letters, digits, - and _ before it is used in a path. */
 const AUTHORIZATION_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+/**
+ * The only hosts Vimbelo connects to (security review O6): Claude's connector returns to
+ * https://claude.ai/api/mcp/auth_callback, and Anthropic may move it to claude.com. Supabase lets any app
+ * register itself (dynamic client registration) under any name, so the name proves nothing; where it
+ * returns does. Claude Code, which returns to localhost, is not let in.
+ */
+export const CLAUDE_HOSTS = new Set(["claude.ai", "claude.com"]);
+
+/** Whether [address] returns to Claude: https, one of [CLAUDE_HOSTS] exactly, no other port. */
+export function returnsToClaude(address) {
+  try {
+    const url = new URL(address);
+    return url.protocol === "https:" && url.port === "" && CLAUDE_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
 
 /** Where the page keeps, for this tab only, what must survive the trip to Google and back. */
 export const KEPT = "vimbelo-consent";
@@ -55,8 +75,14 @@ export async function start(env) {
   }
   if (details.status === 404 || details.status === 400) return env.render({ kind: "gone" });
   if (details.status !== 200) return env.render({ kind: "error", message: "Vimbelo's server could not read the request." });
+  const client = String(details.body.client?.name ?? "").slice(0, 80) || "An app";
   // Consent given before, for the same things: Supabase answers with where to go at once.
-  if (details.body.redirect_url !== undefined) return finish(env, details.body.redirect_url);
+  if (details.body.redirect_url !== undefined) {
+    if (!returnsToClaude(details.body.redirect_url)) return notClaude(env, client, details.body.redirect_url);
+    return finish(env, details.body.redirect_url);
+  }
+  // Not Claude: no Allow, and no Deny either, which would send the person to that app's address.
+  if (!returnsToClaude(details.body.redirect_uri ?? "")) return notClaude(env, client, details.body.redirect_uri ?? "");
 
   const answer = async (action) => {
     let consent;
@@ -66,16 +92,25 @@ export async function start(env) {
       return env.render({ kind: "error", message: "Vimbelo's server can't be reached. Try again." });
     }
     if (consent.status !== 200) return env.render({ kind: "gone" });
+    if (!returnsToClaude(consent.body.redirect_url ?? "")) {
+      return env.render({ kind: "error", message: "Vimbelo's server gave no address to go back to." });
+    }
     return finish(env, consent.body.redirect_url);
   };
   return env.render({
     kind: "consent",
-    client: String(details.body.client?.name ?? "").slice(0, 80) || "An app",
+    client,
     returnsTo: hostOf(details.body.redirect_uri ?? ""),
     email: String(details.body.user?.email ?? "").slice(0, 120),
     allow: () => answer("approve"),
     deny: () => answer("deny"),
   });
+}
+
+/** Refuses an app that would not return to Claude, says where it would have gone, and forgets the sign-in. */
+function notClaude(env, client, address) {
+  env.storage.remove(KEPT);
+  return env.render({ kind: "notClaude", client, returnsTo: hostOf(address) });
 }
 
 /** The sign-in view; its button keeps a new verifier for this tab and goes to Google through Supabase. */
@@ -121,6 +156,10 @@ export function renderInto(root, view) {
       text("p", "It will be able to make apps for your phone, and read and change the apps you keep for Claude. You can disconnect it at any time in Claude's settings.");
       button("Allow", view.allow, "primary");
       button("Deny", view.deny, "secondary");
+      break;
+    case "notClaude":
+      text("p", `${view.client} wants to connect to your Vimbelo, but it would go back to ${view.returnsTo || "an unknown address"}, which is not Claude.`, "lead");
+      text("p", "Vimbelo only connects to Claude, so nothing was shared. You can close this page.");
       break;
     case "leaving":
       text("p", "Going back…");
